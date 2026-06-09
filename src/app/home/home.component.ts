@@ -15,6 +15,7 @@ import { Subscription } from 'rxjs';
   styleUrl: './home.component.css'
 })
 export class HomeComponent implements OnInit, OnDestroy {
+  private readonly apiBase = 'https://tajamarcheckapi.azurewebsites.net';
   username = '';
   role: 'alumno' | 'profesor' = 'alumno';
   studentId = 101;
@@ -326,7 +327,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.loading = true;
 
     // Cargar ronda actual de hoy
-    this.http.get<any>('/api/attendance/ronda-actual').subscribe({
+    this.http.get<any>(this.apiBase + '/api/attendance/ronda-actual').subscribe({
       next: (ronda) => {
         this.rondaActual = ronda;
         if (ronda) {
@@ -341,7 +342,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
 
     // Cargar historial de rondas
-    this.http.get<any[]>('/api/attendance/rondas').subscribe({
+    this.http.get<any[]>(this.apiBase + '/api/attendance/rondas').subscribe({
       next: (hist) => {
         this.rondasHistorial = hist;
       },
@@ -353,7 +354,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   loadEquipos() {
-    this.http.get<any[]>('/api/attendance/equipos').subscribe({
+    this.http.get<any[]>(this.apiBase + '/api/attendance/equipos').subscribe({
       next: (eqs) => {
         this.equipos = eqs;
         this.loading = false;
@@ -373,7 +374,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.mostrarModalRondaRegistro = false;
     this.loading = true;
     const courseId = this.authService.getCourseId();
-    this.http.post<any>('/api/attendance/rondas/abrir', {
+    this.http.post<any>(this.apiBase + '/api/attendance/rondas/abrir', {
       tipoClase: 'Presencial',
       cursoId: courseId,
       permitirCambioPC: true,
@@ -402,7 +403,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.mostrarModalRondaCambioSitio = false;
     this.loading = true;
     const courseId = this.authService.getCourseId();
-    this.http.post<any>('/api/attendance/rondas/abrir', {
+    this.http.post<any>(this.apiBase + '/api/attendance/rondas/abrir', {
       tipoClase: 'Presencial',
       cursoId: courseId,
       permitirCambioPC: true,
@@ -436,7 +437,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       direccionIP: eq.direccionIP,
       studentId: null
     };
-    this.http.put<any>(`/api/attendance/equipos/${eq.id}`, payload).subscribe({
+    this.http.put<any>(this.apiBase + `/api/attendance/equipos/${eq.id}`, payload).subscribe({
       next: () => {
         this.showToast('Estudiante desvinculado del equipo.', 'success');
         this.loadEquipos(); // Recargar mapa
@@ -450,7 +451,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   abrirSesionFichaje() {
     this.loading = true;
     const courseId = this.authService.getCourseId();
-    this.http.post<any>('/api/attendance/rondas/abrir', {
+    this.http.post<any>(this.apiBase + '/api/attendance/rondas/abrir', {
       tipoClase: this.rondaTipo,
       cursoId: courseId,
       permitirCambioPC: false,
@@ -503,7 +504,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     if (this.editingEquipo) {
       // Modificar
-      this.http.put<any>(`/api/attendance/equipos/${this.equipoForm.id}`, this.equipoForm).subscribe({
+      this.http.put<any>(this.apiBase + `/api/attendance/equipos/${this.equipoForm.id}`, this.equipoForm).subscribe({
         next: () => {
           this.mostrarModalEquipo = false;
           this.loadEquipos();
@@ -514,7 +515,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     } else {
       // Crear
       const { id, ...nuevo } = this.equipoForm;
-      this.http.post<any>('/api/attendance/equipos', nuevo).subscribe({
+      this.http.post<any>(this.apiBase + '/api/attendance/equipos', nuevo).subscribe({
         next: () => {
           this.mostrarModalEquipo = false;
           this.loadEquipos();
@@ -527,7 +528,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   eliminarEquipo(id: string) {
     if (confirm('¿Estás seguro de eliminar este dispositivo de la lista blanca?')) {
-      this.http.delete(`/api/attendance/equipos/${id}`).subscribe({
+      this.http.delete(this.apiBase + `/api/attendance/equipos/${id}`).subscribe({
         next: () => {
           this.loadEquipos();
           this.showToast('Dispositivo eliminado con éxito.', 'success');
@@ -581,7 +582,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   loadMiPcAsignado() {
-    this.http.get<any[]>('/api/attendance/equipos').subscribe({
+    this.http.get<any[]>(this.apiBase + '/api/attendance/equipos').subscribe({
       next: (eqs) => {
         this.miPcAsignado = eqs.find(e => e.studentId === this.studentId) || null;
         if (this.miPcAsignado) {
@@ -599,7 +600,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       return;
     }
     this.mostrarModalVincularPc = true;
-    this.http.get<any>('/api/attendance/equipos/detectar-conexion').subscribe({
+    this.http.get<any>(this.apiBase + '/api/attendance/equipos/detectar-conexion').subscribe({
       next: (res) => {
         if (res && res.success) {
           this.miPcForm.nombre = res.hostname || this.miPcForm.nombre;
@@ -617,7 +618,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.showToast('Todos los campos son obligatorios.', 'warning');
       return;
     }
-    this.http.post<any>('/api/attendance/equipos/registrar-alumno', {
+    this.http.post<any>(this.apiBase + '/api/attendance/equipos/registrar-alumno', {
       studentId: this.studentId,
       nombreDispositivo: this.miPcForm.nombre.trim(),
       direccionIP: this.miPcForm.ip.trim()
